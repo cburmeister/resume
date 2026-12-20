@@ -2,26 +2,31 @@ name: Push Master
 on:
   push:
     branches:
-    - master
+      - master
+  pull_request:
+permissions:
+  contents: write
 jobs:
   build:
     name: Build and deploy
     runs-on: ubuntu-latest
     steps:
       - name: Checkout
-        uses: actions/checkout@v2
-      - name: Create temp directory
-        run: mkdir output
-      - name: Build
-        uses: docker://pandoc/latex:2.9
+        uses: actions/checkout@v7
+      - name: Install Typst
+        uses: typst-community/setup-typst@v5
         with:
-          args: >-
-            -V geometry:margin=1in
-            -V fontsize=12pt
-            -o output/resume.pdf
-            resume.md
+          typst-version: 0.15.1
+      - name: Build
+        run: mkdir -p output && typst compile resume.typ output/resume.pdf
+      - name: Upload PDF
+        uses: actions/upload-artifact@v7
+        with:
+          name: resume
+          path: output/resume.pdf
       - name: Deploy
-        uses: peaceiris/actions-gh-pages@v3
+        if: github.event_name == 'push'
+        uses: peaceiris/actions-gh-pages@v4
         with:
           github_token: ${{ secrets.GITHUB_TOKEN }}
           publish_dir: ./output
